@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpendLog</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb; --accent:#0f766e; --danger:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 1.5rem 1rem 3rem; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.75rem; }
+  .sub { color: var(--muted); margin: .25rem 0 1.25rem; }
+  h2, h3 { margin: 0 0 .75rem; font-size: 1.05rem; }
+
+  .box, .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; align-items: end; }
+  .field label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .25rem; }
+  input { width: 100%; padding: .5rem .6rem; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; background: #fff; }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  button { padding: .5rem 1rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+  button:hover { opacity: .9; }
+  .field button { width: 100%; }
+  button.secondary { background: #e5e7eb; color: var(--text); }
+  td button { background: none; color: var(--danger); padding: .2rem .5rem; }
+  td button:hover { background: #fee2e2; opacity: 1; }
+  #error { color: var(--danger); font-size: .9rem; grid-column: 1 / -1; }
+  #error:empty { display: none; }
+
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  th, td { padding: .55rem .5rem; border-bottom: 1px solid var(--line); text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  .grid .card { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>SpendLog</h1>
+<p class="sub">Track your expenses and see where your money goes.</p>
+
+<div class="box">
+  <h3>Add expense</h3>
+  <div class="form">
+    <div class="field"><label for="date">Date</label><input id="date" type="date" required></div>
+    <div class="field"><label for="description">Description</label><input id="description" placeholder="e.g. Lunch" required></div>
+    <div class="field"><label for="category">Category</label><input id="category" placeholder="e.g. Food" required></div>
+    <div class="field"><label for="amount">Amount</label><input id="amount" type="number" step="0.01" placeholder="0.00" required></div>
+    <div class="field"><button id="add">Add</button></div>
+    <span id="error"></span>
+  </div>
+</div>
+
+<div class="box">
+  <h3>Date range</h3>
+  <div class="form">
+    <div class="field"><label for="start">From</label><input id="start" type="date"></div>
+    <div class="field"><label for="end">To</label><input id="end" type="date"></div>
+    <div class="field"><button id="clear" class="secondary">Clear</button></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Expenses</h2>
+  <div class="scroll"><table id="expenses"></table></div>
+</div>
+
+<div class="grid">
+  <div class="card"><h2>By category</h2><div class="scroll"><table id="cat"></table></div></div>
+  <div class="card"><h2>By day</h2><div class="scroll"><table id="daily"></table></div></div>
+  <div class="card"><h2>By month</h2><div class="scroll"><table id="monthly"></table></div></div>
+</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const money = (n) => Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const qs = () => new URLSearchParams({ start: $('start').value, end: $('end').value }).toString();
+
+function fill(id, head, rows) {
+  $(id).innerHTML = `<tr>${head.map((h) => `<th class="${h === 'Amount' || h === 'Total' ? 'num' : ''}">${h}</th>`).join('')}</tr>` +
+    (rows.length ? rows.join('') : `<tr><td colspan="${head.length}">No expenses yet.</td></tr>`);
+}
+
+async function load() {
+  const [ex, rep] = await Promise.all([
+    fetch('/api/expenses?' + qs()).then((r) => r.json()),
+    fetch('/api/reports?' + qs()).then((r) => r.json()),
+  ]);
+  fill('expenses', ['Date', 'Description', 'Category', 'Amount', ''], ex.map((e) =>
+    `<tr><td>${e.date}</td><td>${esc(e.description)}</td><td>${esc(e.category)}</td><td class="num">${money(e.amount)}</td>
+     <td><button onclick="del(${e.id})">Delete</button></td></tr>`));
+  for (const [id, key, label] of [['cat', 'category', 'Category'], ['daily', 'daily', 'Date'], ['monthly', 'monthly', 'Month']]) {
+    fill(id, [label, 'Total'], rep[key].map((r) => `<tr><td>${esc(r.label)}</td><td class="num">${money(r.total)}</td></tr>`));
+  }
+}
+
+async function del(id) { await fetch('/api/expenses/' + id, { method: 'DELETE' }); load(); }
+
+$('add').onclick = async () => {
+  const res = await fetch('/api/expenses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ date: $('date').value, description: $('description').value, category: $('category').value, amount: $('amount').value }),
+  });
+  $('error').textContent = res.ok ? '' : (await res.json()).error;
+  if (res.ok) { ['description', 'category', 'amount'].forEach((i) => ($(i).value = '')); load(); }
+};
+$('start').onchange = $('end').onchange = load;
+$('clear').onclick = () => { $('start').value = $('end').value = ''; load(); };
+$('date').valueAsDate = new Date();
+load();
+</script>
+</body>
+</html>
