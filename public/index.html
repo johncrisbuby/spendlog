@@ -16,7 +16,21 @@
   <div class="form">
     <div class="field"><label for="date">Date</label><input id="date" type="date" required></div>
     <div class="field"><label for="description">Description</label><input id="description" maxlength="100" placeholder="e.g. Lunch" required></div>
-    <div class="field"><label for="category">Category</label><input id="category" maxlength="50" placeholder="e.g. Food" required></div>
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category" required>
+        <option value="" disabled selected>Select category</option>
+        <option value="Food">Food</option>
+        <option value="Transportation">Transportation</option>
+        <option value="Bills & Utilities">Bills &amp; Utilities</option>
+        <option value="Groceries">Groceries</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Entertainment">Entertainment</option>
+        <option value="Health">Health</option>
+        <option value="Education">Education</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
     <div class="field"><label for="amount">Amount</label><input id="amount" type="number" step="1" inputmode="numeric" placeholder="0" required></div>
     <div class="field"><button id="add">Add</button></div>
     <span id="error"></span>
@@ -70,6 +84,16 @@ const money = (n) => Number(n).toLocaleString(undefined, { minimumFractionDigits
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const qs = () => new URLSearchParams({ start: $('start').value, end: $('end').value }).toString();
 
+function writtenDate(val) {
+  if (!val) return '';
+  const m = String(val).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const dt = m
+    ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    : new Date(val);
+  if (Number.isNaN(dt.getTime())) return esc(val);
+  return dt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
 const PAGE_SIZE = 5;
 let page = 1;
 let allExpenses = [];
@@ -86,7 +110,7 @@ function renderExpenses() {
   if (page > pages) page = pages;
   const slice = allExpenses.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   fill('expenses', ['Date', 'Description', 'Category', 'Amount', ''], slice.map((e) =>
-    `<tr><td>${e.date}</td><td>${esc(e.description)}</td><td>${esc(e.category)}</td><td class="num">${money(e.amount)}</td>
+    `<tr><td>${esc(writtenDate(e.date))}</td><td>${esc(e.description)}</td><td>${esc(e.category)}</td><td class="num">${money(e.amount)}</td>
      <td><button onclick="del(${e.id})">Delete</button></td></tr>`));
   $('pageinfo').textContent = `Page ${page} of ${pages}`;
   $('prev').disabled = page <= 1;
@@ -128,7 +152,10 @@ async function load() {
   renderExpenses();
   renderPie(rep.category);
   for (const [id, key, label] of [['cat', 'category', 'Category'], ['daily', 'daily', 'Date'], ['monthly', 'monthly', 'Month']]) {
-    fill(id, [label, 'Total'], rep[key].map((r) => `<tr><td>${esc(r.label)}</td><td class="num">${money(r.total)}</td></tr>`));
+    fill(id, [label, 'Total'], rep[key].map((r) => {
+      const displayLabel = key === 'daily' ? writtenDate(r.label) : r.label;
+      return `<tr><td>${esc(displayLabel)}</td><td class="num">${money(r.total)}</td></tr>`;
+    }));
   }
 }
 
@@ -165,7 +192,7 @@ $('add').onclick = async () => {
 
   if (!date) return ($('error').textContent = 'Please enter a date.');
   if (!description) return ($('error').textContent = 'Please enter a description.');
-  if (!category) return ($('error').textContent = 'Please enter a category.');
+  if (!category) return ($('error').textContent = 'Please select a category.');
   if (!Number.isFinite(amount) || amount <= 0) return ($('error').textContent = 'Amount must be greater than 0.');
 
   adding = true;
