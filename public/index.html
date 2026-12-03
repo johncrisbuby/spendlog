@@ -94,6 +94,15 @@ function writtenDate(val) {
   return dt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
+function writtenMonth(val) {
+  if (!val) return '';
+  const m = String(val).match(/^(\d{4})-(\d{2})/);
+  if (!m) return esc(val);
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, 1);
+  if (Number.isNaN(dt.getTime())) return esc(val);
+  return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
 const PAGE_SIZE = 5;
 let page = 1;
 let allExpenses = [];
@@ -153,7 +162,10 @@ async function load() {
   renderPie(rep.category);
   for (const [id, key, label] of [['cat', 'category', 'Category'], ['daily', 'daily', 'Date'], ['monthly', 'monthly', 'Month']]) {
     fill(id, [label, 'Total'], rep[key].map((r) => {
-      const displayLabel = key === 'daily' ? writtenDate(r.label) : r.label;
+      const displayLabel =
+        key === 'daily' ? writtenDate(r.label) :
+        key === 'monthly' ? writtenMonth(r.label) :
+        r.label;
       return `<tr><td>${esc(displayLabel)}</td><td class="num">${money(r.total)}</td></tr>`;
     }));
   }
