@@ -1,10 +1,10 @@
-/* SpendLog — styled after the Porter / Looker Studio dashboard reference */
+
 
 :root {
-  --purple-deep: #3d1a85;   /* header band + table headers */
-  --purple: #7c4dff;        /* primary accent (buttons, links) */
+  --purple-deep: #3d1a85;   
+  --purple: #7c4dff;        
   --purple-soft: #c9b8fb;
-  --pink: #ff5a8a;          /* secondary accent, delete, errors */
+  --pink: #ff5a8a;          
   --yellow: #ffe600;
   --green: #3fa55b;
   --bg: #f5f4fb;
@@ -25,7 +25,7 @@ body {
   font-family: "Roboto", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   color: var(--text);
   line-height: 1.4;
-  /* purple header band on top, light lavender page below */
+
   background: linear-gradient(var(--purple-deep) 0 190px, var(--bg) 190px);
   background-repeat: no-repeat;
   background-color: var(--bg);
@@ -37,7 +37,7 @@ body {
   padding: 28px 20px 48px;
 }
 
-/* ---------- Header ---------- */
+
 h1 {
   margin: 0;
   font-size: 2.4rem;
@@ -54,7 +54,7 @@ h1 {
 
 h2, h3 { margin: 0; }
 
-/* ---------- Filter-style boxes (Add expense / Date range) ---------- */
+
 .box {
   background: var(--card);
   border-radius: var(--radius);
@@ -115,7 +115,7 @@ select:focus {
   box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.18);
 }
 
-/* ---------- Buttons ---------- */
+
 button {
   height: 44px;
   padding: 0 22px;
@@ -141,7 +141,7 @@ button.secondary {
 }
 button.secondary:hover:not(:disabled) { background: #f1ecff; }
 
-/* Delete button inside the expenses table */
+
 td button {
   height: 32px;
   padding: 0 12px;
@@ -161,7 +161,7 @@ td button:hover { background: var(--pink); color: #fff; border-color: var(--pink
 }
 #error:empty { display: none; }
 
-/* ---------- Cards ---------- */
+
 .card {
   background: var(--card);
   border-radius: var(--radius);
@@ -178,7 +178,7 @@ td button:hover { background: var(--pink); color: #fff; border-color: var(--pink
   margin-bottom: 14px;
 }
 
-/* ---------- Tables ---------- */
+
 .scroll {
   overflow-x: auto;
   border-radius: 10px;
@@ -213,14 +213,14 @@ th.num, td.num {
   font-variant-numeric: tabular-nums;
 }
 
-/* amount column gets the purple "heat" look from the reference */
+
 #expenses td.num {
   color: var(--purple-deep);
   font-weight: 600;
   background: #efe8ff;
 }
 
-/* category totals get the pink heat look */
+
 #cat td.num {
   background: #ffe3ec;
   color: #b3204f;
@@ -238,7 +238,7 @@ td[colspan] {
   padding: 24px 12px;
 }
 
-/* ---------- Pager ---------- */
+
 .pager {
   display: flex;
   align-items: center;
@@ -251,7 +251,7 @@ td[colspan] {
 
 .pager button { height: 36px; padding: 0 16px; }
 
-/* ---------- Pie / donut ---------- */
+
 .pie-wrap {
   display: flex;
   flex-wrap: wrap;
@@ -264,7 +264,7 @@ td[colspan] {
   width: 260px;
   max-width: 100%;
   height: auto;
-  /* punch the hole to make it a donut like the reference */
+ 
   -webkit-mask: radial-gradient(circle at center, transparent 44%, #000 45%);
           mask: radial-gradient(circle at center, transparent 44%, #000 45%);
 }
@@ -295,16 +295,24 @@ td[colspan] {
   display: inline-block;
 }
 
-/* ---------- Report grid ---------- */
+
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
-.grid .card { margin-bottom: 0; }
+.grid .card {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
 
-/* ---------- Confirm modal ---------- */
+.grid .card .pager {
+  margin-top: auto;
+  justify-content: center;
+}
+
 .modal {
   position: fixed;
   inset: 0;
@@ -346,7 +354,7 @@ td[colspan] {
 #yes { background: var(--pink); border-color: var(--pink); }
 #yes:hover { background: #f03f74; }
 
-/* ---------- Responsive ---------- */
+
 @media (max-width: 900px) {
   .grid { grid-template-columns: 1fr; }
 }

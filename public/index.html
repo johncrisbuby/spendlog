@@ -130,8 +130,8 @@ function writtenMonth(val) {
 const PAGE_SIZE = 5;
 let page = 1;
 let allExpenses = [];
-const deleting = new Set();   // prevents double tap on Delete
-let adding = false;           // prevents double tap on Add
+const deleting = new Set();   
+let adding = false;           
 
 const reportState = {
   cat: { rows: [], page: 1, label: 'Category' },
@@ -312,11 +312,3 @@ load();
 </script>
 </body>
 </html>
-```[cite: 5, 9]
-
-### Paano i-update sa Railway
-I-save lang sa `public/index.html`, saka i-run sa terminal[cite: 4]:
-```bash
-git add .
-git commit -m "Add pagination to category, daily, and monthly reports"
-git push
