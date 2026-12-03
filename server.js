@@ -20,6 +20,12 @@ const range = (q) => {
   return [s, s, e, e];
 };
 
+// true only for real calendar dates like 2026-02-28 (rejects 2026-02-31)
+const isRealDate = (s) =>
+  typeof s === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+  new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+
 app.get('/api/expenses', (req, res) => {
   res.json(db.prepare(`SELECT * FROM expenses ${RANGE} ORDER BY date DESC, id DESC`).all(...range(req.query)));
 });
@@ -27,9 +33,12 @@ app.get('/api/expenses', (req, res) => {
 app.post('/api/expenses', (req, res) => {
   const { date, description, category, amount } = req.body;
   const amt = Number(amount);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !description?.trim() || !category?.trim() || !Number.isFinite(amt)) {
-    return res.status(400).json({ error: 'Invalid date, description, category, or amount.' });
-  }
+  if (!isRealDate(date)) return res.status(400).json({ error: 'Please enter a valid date.' });
+  if (typeof description !== 'string' || !description.trim()) return res.status(400).json({ error: 'Description is required.' });
+  if (description.trim().length > 100) return res.status(400).json({ error: 'Description is too long (max 100 characters).' });
+  if (typeof category !== 'string' || !category.trim()) return res.status(400).json({ error: 'Category is required.' });
+  if (!Number.isFinite(amt) || amt <= 0) return res.status(400).json({ error: 'Amount must be greater than 0.' });
+
   db.prepare('INSERT INTO expenses (date, description, category, amount) VALUES (?,?,?,?)')
     .run(date, description.trim(), category.trim(), amt);
   res.status(201).json({ ok: true });
