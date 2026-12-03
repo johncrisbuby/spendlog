@@ -17,7 +17,7 @@
     <div class="field"><label for="date">Date</label><input id="date" type="date" required></div>
     <div class="field"><label for="description">Description</label><input id="description" maxlength="100" placeholder="e.g. Lunch" required></div>
     <div class="field"><label for="category">Category</label><input id="category" maxlength="50" placeholder="e.g. Food" required></div>
-    <div class="field"><label for="amount">Amount</label><input id="amount" type="number" step="any" inputmode="decimal" placeholder="0.00" required></div>
+    <div class="field"><label for="amount">Amount</label><input id="amount" type="number" step="1" inputmode="numeric" placeholder="0" required></div>
     <div class="field"><button id="add">Add</button></div>
     <span id="error"></span>
   </div>
@@ -188,9 +188,13 @@ $('add').onclick = async () => {
   }
 };
 
-// amount: up arrow = +1, no negatives
-$('amount').addEventListener('keydown', (e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); });
-$('amount').addEventListener('input', () => { if (Number($('amount').value) < 0) $('amount').value = ''; });
+// amount: whole numbers only, no negatives, no decimals
+$('amount').addEventListener('keydown', (e) => {
+  if (['-', '.', ',', 'e', 'E'].includes(e.key)) e.preventDefault();
+});
+$('amount').addEventListener('input', () => {
+  $('amount').value = $('amount').value.replace(/\D/g, '');
+});
 
 $('prev').onclick = () => { if (page > 1) { page--; renderExpenses(); } };
 $('next').onclick = () => { page++; renderExpenses(); };
