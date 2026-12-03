@@ -62,9 +62,33 @@
 </div>
 
 <div class="grid">
-  <div class="card"><h2>By category</h2><div class="scroll"><table id="cat"></table></div></div>
-  <div class="card"><h2>By day</h2><div class="scroll"><table id="daily"></table></div></div>
-  <div class="card"><h2>By month</h2><div class="scroll"><table id="monthly"></table></div></div>
+  <div class="card">
+    <h2>By category</h2>
+    <div class="scroll"><table id="cat"></table></div>
+    <div class="pager">
+      <button id="cat-prev" class="secondary">Prev</button>
+      <span id="cat-pageinfo"></span>
+      <button id="cat-next" class="secondary">Next</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>By day</h2>
+    <div class="scroll"><table id="daily"></table></div>
+    <div class="pager">
+      <button id="daily-prev" class="secondary">Prev</button>
+      <span id="daily-pageinfo"></span>
+      <button id="daily-next" class="secondary">Next</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>By month</h2>
+    <div class="scroll"><table id="monthly"></table></div>
+    <div class="pager">
+      <button id="monthly-prev" class="secondary">Prev</button>
+      <span id="monthly-pageinfo"></span>
+      <button id="monthly-next" class="secondary">Next</button>
+    </div>
+  </div>
 </div>
 </div>
 
@@ -109,6 +133,12 @@ let allExpenses = [];
 const deleting = new Set();   // prevents double tap on Delete
 let adding = false;           // prevents double tap on Add
 
+const reportState = {
+  cat: { rows: [], page: 1, label: 'Category' },
+  daily: { rows: [], page: 1, label: 'Date' },
+  monthly: { rows: [], page: 1, label: 'Month' },
+};
+
 function fill(id, head, rows) {
   $(id).innerHTML = `<tr>${head.map((h) => `<th class="${h === 'Amount' || h === 'Total' ? 'num' : ''}">${h}</th>`).join('')}</tr>` +
     (rows.length ? rows.join('') : `<tr><td colspan="${head.length}">No expenses yet.</td></tr>`);
@@ -124,6 +154,23 @@ function renderExpenses() {
   $('pageinfo').textContent = `Page ${page} of ${pages}`;
   $('prev').disabled = page <= 1;
   $('next').disabled = page >= pages;
+}
+
+function renderReportTable(id) {
+  const st = reportState[id];
+  const pages = Math.max(1, Math.ceil(st.rows.length / PAGE_SIZE));
+  if (st.page > pages) st.page = pages;
+  const slice = st.rows.slice((st.page - 1) * PAGE_SIZE, st.page * PAGE_SIZE);
+  fill(id, [st.label, 'Total'], slice.map((r) => {
+    const displayLabel =
+      id === 'daily' ? writtenDate(r.label) :
+      id === 'monthly' ? writtenMonth(r.label) :
+      r.label;
+    return `<tr><td>${esc(displayLabel)}</td><td class="num">${money(r.total)}</td></tr>`;
+  }));
+  $(`${id}-pageinfo`).textContent = `Page ${st.page} of ${pages}`;
+  $(`${id}-prev`).disabled = st.page <= 1;
+  $(`${id}-next`).disabled = st.page >= pages;
 }
 
 const COLORS = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
@@ -160,15 +207,13 @@ async function load() {
   allExpenses = ex;
   renderExpenses();
   renderPie(rep.category);
-  for (const [id, key, label] of [['cat', 'category', 'Category'], ['daily', 'daily', 'Date'], ['monthly', 'monthly', 'Month']]) {
-    fill(id, [label, 'Total'], rep[key].map((r) => {
-      const displayLabel =
-        key === 'daily' ? writtenDate(r.label) :
-        key === 'monthly' ? writtenMonth(r.label) :
-        r.label;
-      return `<tr><td>${esc(displayLabel)}</td><td class="num">${money(r.total)}</td></tr>`;
-    }));
-  }
+
+  reportState.cat.rows = rep.category;
+  reportState.daily.rows = rep.daily;
+  reportState.monthly.rows = rep.monthly;
+  renderReportTable('cat');
+  renderReportTable('daily');
+  renderReportTable('monthly');
 }
 
 // Yes / No confirmation
@@ -219,6 +264,7 @@ $('add').onclick = async () => {
     if (res.ok) {
       ['description', 'category', 'amount'].forEach((i) => ($(i).value = ''));
       page = 1;
+      reportState.cat.page = reportState.daily.page = reportState.monthly.page = 1;
       await load();
     }
   } finally {
@@ -235,12 +281,42 @@ $('amount').addEventListener('input', () => {
   $('amount').value = $('amount').value.replace(/\D/g, '');
 });
 
+for (const id of ['cat', 'daily', 'monthly']) {
+  $(`${id}-prev`).onclick = () => {
+    if (reportState[id].page > 1) {
+      reportState[id].page--;
+      renderReportTable(id);
+    }
+  };
+  $(`${id}-next`).onclick = () => {
+    reportState[id].page++;
+    renderReportTable(id);
+  };
+}
+
 $('prev').onclick = () => { if (page > 1) { page--; renderExpenses(); } };
 $('next').onclick = () => { page++; renderExpenses(); };
-$('start').onchange = $('end').onchange = () => { page = 1; load(); };
-$('clear').onclick = () => { $('start').value = $('end').value = ''; page = 1; load(); };
+$('start').onchange = $('end').onchange = () => {
+  page = 1;
+  reportState.cat.page = reportState.daily.page = reportState.monthly.page = 1;
+  load();
+};
+$('clear').onclick = () => {
+  $('start').value = $('end').value = '';
+  page = 1;
+  reportState.cat.page = reportState.daily.page = reportState.monthly.page = 1;
+  load();
+};
 $('date').valueAsDate = new Date();
 load();
 </script>
 </body>
 </html>
+```[cite: 5, 9]
+
+### Paano i-update sa Railway
+I-save lang sa `public/index.html`, saka i-run sa terminal[cite: 4]:
+```bash
+git add .
+git commit -m "Add pagination to category, daily, and monthly reports"
+git push
